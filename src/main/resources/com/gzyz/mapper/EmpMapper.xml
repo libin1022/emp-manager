@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- namespace必须指向Mapper接⼝的全路径 -->
+<mapper namespace="com.gzyz.mapper.EmpMapper">
+    <select id="findById" resultType="com.gzyz.pojo.Emp">
+        SELECT * FROM emp WHERE empno=#{empno}
+    </select>
+    <select id="findAll" resultType="com.gzyz.pojo.Emp">
+        SELECT * FROM emp
+    </select>
+    <insert id="insert">
+        INSERT INTO emp (empno, ename, job, sal, deptno)
+        VALUES (#{empno}, #{ename}, #{job}, #{sal}, #{deptno})
+    </insert>
+    <update id="update">
+         UPDATE emp
+         SET ename=#{ename}, job=#{job}, sal=#{sal}, deptno=#{deptno}
+         WHERE empno=#{empno}
+    </update>
+    <delete id="delete">
+        DELETE FROM emp WHERE empno=#{empno}
+    </delete>
+    <!-- 动态查询 -->
+    <select id="findByCondition" resultType="com.gzyz.pojo.Emp">
+        SELECT * FROM emp
+        <where>
+            <if test="ename != null and ename !=''">
+                AND ename LIKE CONCAT('%',#{ename},'%')
+            </if>
+            <if test="job != null and job !=''">
+                AND job = #{job}
+            </if>
+            <if test="minSal !=null">
+                AND sal >= #{minSal}
+            </if>
+            <if test="maxSal !=null">
+                AND sal &lt;= #{maxSal}
+            </if>
+            <if test="deptno !=null">
+                AND deptno = #{deptno}
+            </if>
+        </where>
+        ORDER BY sal DESC
+    </select>
+    <update id="dynamicUpdate">
+        UPDATE emp
+        <set>
+            <if test="ename != null">
+                ename=#{ename},
+            </if>
+            <if test="job != null">
+                job=#{job},
+            </if>
+            <if test="sal != null">
+                sal=#{sal},
+            </if>
+            <if test="deptno != null">
+                deptno= #{deptno}
+            </if>
+        </set>
+        WHERE empno= #{empno}
+    </update>
+    <insert id="batchInsert">
+        INSERT INTO emp(empno, ename, job, sal, deptno) VALUE
+        <foreach collection="list" item="e" separator=",">
+             (#{e.empno},#{e.ename},#{e.job},#{e.sal},#{e.deptno}})
+        </foreach>
+    </insert>
+    <delete id="batchDelete">
+        DELETE FROM emp WHERE empno IN
+        <foreach collection="list" item="empno" open="(" separator="," close=")">
+            #{empno}
+        </foreach>
+    </delete>
+    <!-- 统计查询 -->
+    <select id="countByDept" resultType="int">
+        SELECT COUNT(*) FROM emp WHERE deptno=#{deptno}
+    </select>
+    <select id="avgSalByDept" resultType="double">
+        SELECT AVG(sal) FROM emp WHERE deptno = #{deptno}
+    </select>
+    <select id="groupByDept" resultType="map">
+        SELECT d.deptno,d.dname,COUNT(e.empno) emp_count,
+        IFNULL(AVG(e.sal),0) avg_sal
+        FROM dept d
+        LEFT JOIN emp e ON d.deptno=e.deptno
+        GROUP BY d.deptno,d.dname
+    </select>
+    <select id="findByPage" resultType="com.gzyz.pojo.Emp">
+        SELECT * FROM emp
+        ORDER BY empno
+        LIMIT #{offset},#{size}
+    </select>
+    <!-- 关联查询 -->
+    <resultMap id="empWithDeptMap" type="com.gzyz.pojo.Emp">
+        <id property="empno" column="empno"/>
+        <result property="ename" column="ename"/>
+        <result property="job" column="job"/>
+        <result property="sal" column="sal"/>
+        <association property="dept" javaType="com.gzyz.pojo.Dept">
+            <id property="deptno" column="deptno"/>
+            <result property="dname" column="dname"/>
+            <result property="loc" column="loc"/>
+        </association>
+    </resultMap>
+
+    <select id="findWithDept" resultType="com.gzyz.pojo.Emp">
+        SELECT e.*, d.dname, d.loc
+        FROM emp e
+        LEFT JOIN dept d ON e.deptno = d.deptno
+    </select>
+</mapper>
